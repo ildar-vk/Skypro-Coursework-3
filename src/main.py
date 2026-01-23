@@ -37,12 +37,11 @@ def get_companies() -> dict:
 def get_search_keywords() -> list:
     """Возвращает список ключевых слов для поиска"""
     return [
-        'python', 'Python', 'PYTHON',
-        'разработчик', 'developer', 'программист',
-        'системный администратор', 'sysadmin', 'DevOps',
-        'аналитик', 'analyst', 'data scientist',
-        'менеджер', 'manager', 'lead',
-        'инженер', 'engineer', 'специалист'
+        'python', 'разработчик', 'программист',
+        'системный администратор', 'devops', 'сетевой инженер',
+        'аналитик данных', 'data scientist', 'машинное обучение',
+        'java', 'javascript', 'frontend', 'backend',
+        'тестировщик', 'qa', 'android', 'ios'
     ]
 
 
@@ -130,7 +129,7 @@ def fill_database():
         # Ищем вакансии по ключевым словам (IT-специальности)
         all_vacancies_for_company = []
 
-        for keyword in keywords[:3]:  # Берем только первые 3 ключевых слова для скорости
+        for keyword in keywords:  # Теперь берем ВСЕ ключевые слова
             print(f"  Ищу вакансии по слову '{keyword}'...")
 
             vacancies = api.get_vacancies(company_id, keyword)
@@ -141,12 +140,24 @@ def fill_database():
             else:
                 print(f"    По '{keyword}' вакансий не найдено")
 
+            # Небольшая пауза чтобы не перегружать API
+            import time
+            time.sleep(0.2)
+
         # Удаляем дубликаты вакансий (если одна вакансия подходит под несколько ключевых слов)
         unique_vacancies = {vac['id']: vac for vac in all_vacancies_for_company}.values()
 
         vac_count = 0
         for vacancy in unique_vacancies:
             try:
+                # Проверка обязательных полей
+                if not all(key in vacancy for key in ['id', 'employer', 'name']):
+                    continue
+
+                # Проверка что employer имеет id
+                if 'id' not in vacancy['employer']:
+                    continue
+
                 salary = vacancy.get('salary', {})
 
                 cursor.execute("""
@@ -181,9 +192,8 @@ def fill_database():
                 vac_count += 1
 
             except Exception as e:
-                print(f"    Ошибка при добавлении вакансии: {e}")
+                # Пропускаем любые ошибки и продолжаем
                 continue
-
         total_vacancies += vac_count
         print(f"  ✓ Всего добавлено уникальных вакансий: {vac_count}")
 
