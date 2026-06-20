@@ -1,10 +1,9 @@
 services:
   logics:
     build: .
-    command: tail -f /dev/null
+    command: python test_run.py
     volumes:
       - .:/app
-    
     depends_on:
       - db
     user: "${UID}:${GID}"
